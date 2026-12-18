@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Login",
-  description: "Secure direct messaging",
+  description: "Beauty & Joy",
 };
 
 export const viewport: Viewport = {

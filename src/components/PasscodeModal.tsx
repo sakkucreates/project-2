@@ -1,20 +1,18 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { KeyRound, ShieldCheck, UserCheck, Eye, EyeOff, Lock, Users, Sun, Moon } from 'lucide-react';
-import { User } from '@/types';
-import { Button, Input, Card, Badge, Avatar, Spinner } from '@/components/ui';
+import React, { useState, useRef } from 'react';
+import { KeyRound, Eye, EyeOff, Lock, Sun, Moon } from 'lucide-react';
+import { Button, Input, Card, Spinner } from '@/components/ui';
 import { useTheme } from '@/context/ThemeContext';
 
 export interface PasscodeModalProps {
-  mode: 'gate' | 'switcher';
+  mode?: 'gate';
   onLogin: (code: string) => Promise<boolean>;
   loading: boolean;
   error: string | null;
 }
 
 export default function PasscodeModal({
-  mode,
   onLogin,
   loading,
   error,
@@ -23,42 +21,7 @@ export default function PasscodeModal({
   const isDark = theme === 'dark';
   const [code, setCode] = useState('');
   const [showCode, setShowCode] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [availableUsers, setAvailableUsers] = useState<User[]>([]);
-  const [fetchingUsers, setFetchingUsers] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // Fetch created users for account selection
-  const fetchAvailableUsers = useCallback(async () => {
-    setFetchingUsers(true);
-    try {
-      const res = await fetch('/api/admin/users');
-      const data = await res.json();
-      if (data.users) {
-        setAvailableUsers(data.users);
-      }
-    } catch {
-      // Graceful degradation
-    } finally {
-      setFetchingUsers(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (mode !== 'switcher') return;
-    let isMounted = true;
-    fetch('/api/admin/users')
-      .then((res) => res.json())
-      .then((data) => {
-        if (isMounted && data.users) {
-          setAvailableUsers(data.users);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      isMounted = false;
-    };
-  }, [mode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,17 +29,6 @@ export default function PasscodeModal({
     const success = await onLogin(code.trim());
     if (success) {
       setCode('');
-    }
-  };
-
-  const handleSelectUser = async (user: User) => {
-    if (loading) return;
-    const targetCode = user.code || (user.role === 'admin' ? '@2021' : '');
-    if (targetCode) {
-      await onLogin(targetCode);
-    } else {
-      setSelectedUser(user);
-      inputRef.current?.focus();
     }
   };
 
@@ -137,18 +89,14 @@ export default function PasscodeModal({
               isDark ? 'text-[#e9edef]' : 'text-[#1E1B2E]'
             }`}
           >
-            {mode === 'gate' ? 'Login' : 'Switch Account'}
+            Login
           </h1>
           <p
             className={`text-xs mt-1.5 max-w-xs leading-relaxed ${
               isDark ? 'text-[#8696a0]' : 'text-[#797196]'
             }`}
           >
-            {mode === 'gate'
-              ? 'Enter your password to sign in to your account.'
-              : selectedUser
-              ? `Enter password for ${selectedUser.name}`
-              : 'Select an account below to switch, or enter your password.'}
+            Enter your password to sign in to your account.
           </p>
         </div>
 
@@ -170,7 +118,7 @@ export default function PasscodeModal({
                 isDark ? 'text-[#8696a0]' : 'text-[#4B4562]'
               }`}
             >
-              {selectedUser ? `Password for ${selectedUser.name}` : 'Password'}
+              Password
             </label>
             <Input
               ref={inputRef}
@@ -213,10 +161,10 @@ export default function PasscodeModal({
             {loading ? (
               <>
                 <Spinner size="sm" className="text-white mr-1.5" />
-                <span>{mode === 'switcher' ? 'Switching...' : 'Logging in...'}</span>
+                <span>Logging in...</span>
               </>
             ) : (
-              <span>{mode === 'switcher' ? 'Switch Account' : 'Login'}</span>
+              <span>Login</span>
             )}
           </Button>
 
@@ -236,7 +184,7 @@ export default function PasscodeModal({
               Don&apos;t have an account?{' '}
               <button
                 type="button"
-                onClick={() => alert('New accounts are created by the administrator in the Admin Dashboard.')}
+                onClick={() => alert('New accounts are created by the administrator.')}
                 className={`font-semibold hover:underline transition-colors focus:outline-none ${
                   isDark ? 'text-[#00a884] hover:text-[#25d366]' : 'text-[#00a884] hover:text-[#008f6f]'
                 }`}
@@ -246,89 +194,6 @@ export default function PasscodeModal({
             </p>
           </div>
         </form>
-
-        {mode === 'switcher' && availableUsers.length > 0 && (
-          <div className={`mt-6 pt-5 border-t ${isDark ? 'border-[#222d34]' : 'border-[#E8E3FA]'}`}>
-            <div className="flex items-center justify-between mb-3">
-              <span
-                className={`text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 ${
-                  isDark ? 'text-[#8696a0]' : 'text-[#797196]'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Select Account</span>
-              </span>
-              <button
-                type="button"
-                onClick={fetchAvailableUsers}
-                disabled={fetchingUsers}
-                className={`text-xs font-medium flex items-center gap-1 transition-colors disabled:opacity-50 ${
-                  isDark ? 'text-[#00a884] hover:text-[#25d366]' : 'text-[#00a884] hover:text-[#008f6f]'
-                }`}
-              >
-                {fetchingUsers && <Spinner size="sm" className="mr-0.5" />}
-                <span>Refresh</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto pr-1">
-              {availableUsers.map((u) => {
-                const isSelected = selectedUser?.id === u.id;
-                return (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => handleSelectUser(u)}
-                    disabled={loading}
-                    className={`w-full min-h-[44px] flex items-center justify-between p-2.5 rounded-xl border text-left transition-all group ${
-                      isSelected
-                        ? isDark
-                          ? 'bg-[#202c33] border-[#00a884] ring-2 ring-[#00a884]/30'
-                          : 'bg-[#d9fdd3] border-[#00a884] ring-2 ring-[#00a884]/20'
-                        : isDark
-                        ? 'bg-[#111b21] hover:bg-[#202c33] border-[#222d34]'
-                        : 'bg-white hover:bg-[#F8F7FF] border-[#E8E3FA] hover:border-[#D5CCF5]'
-                    } ${loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Avatar name={u.name} avatar={u.avatar} size="sm" />
-                      <span
-                        className={`text-xs font-medium transition-colors ${
-                          isDark
-                            ? 'text-[#e9edef] group-hover:text-[#00a884]'
-                            : 'text-[#1E1B2E] group-hover:text-[#00a884]'
-                        }`}
-                      >
-                        {u.name}
-                      </span>
-                    </div>
-                    <div>
-                      {u.role === 'admin' ? (
-                        <Badge
-                          variant="purple"
-                          size="sm"
-                          className="gap-1 !bg-[#00a884]/20 !text-[#00a884] !border-[#00a884]/30"
-                        >
-                          <ShieldCheck className="w-3 h-3" /> Admin
-                        </Badge>
-                      ) : (
-                        <Badge
-                          variant="neutral"
-                          size="sm"
-                          className={`gap-1 ${
-                            isDark ? '!bg-[#202c33] !text-[#8696a0] !border-[#2a3942]' : ''
-                          }`}
-                        >
-                          <UserCheck className="w-3 h-3" /> User
-                        </Badge>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </Card>
     </div>
   );

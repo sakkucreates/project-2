@@ -66,17 +66,6 @@ test('Production Hardening: Direct authentication links use secure hash fragment
   const fs = await import('fs');
   const path = await import('path');
 
-  // Verify AdminDashboard share link generation uses #code=
-  const adminComponent = fs.readFileSync(path.resolve('src/components/AdminDashboard.tsx'), 'utf-8');
-  assert.ok(
-    adminComponent.includes('/#code='),
-    'AdminDashboard must construct direct authentication links using hash fragments (/#code=)'
-  );
-  assert.ok(
-    !adminComponent.includes('/?code='),
-    'AdminDashboard must not construct direct links using query strings (/?code=)'
-  );
-
   // Verify page.tsx prioritizes window.location.hash and purges URL
   const pageComponent = fs.readFileSync(path.resolve('src/app/page.tsx'), 'utf-8');
   assert.ok(

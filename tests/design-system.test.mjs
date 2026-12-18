@@ -56,8 +56,6 @@ describe('LumaChat Phase 4: Lavender & White Design System Tests', () => {
     assert.match(content, /Button/);
     assert.match(content, /Input/);
     assert.match(content, /Card/);
-    assert.match(content, /Badge/);
-    assert.match(content, /Avatar/);
 
     // Show/hide passcode control
     assert.match(content, /showCode/);

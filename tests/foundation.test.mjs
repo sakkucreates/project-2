@@ -66,9 +66,6 @@ describe('LumaChat Phase 1: Foundation Tests', () => {
   test('Modular UI components exist and export valid React components', () => {
     const componentFiles = [
       'PasscodeModal.tsx',
-      'ContactsSidebar.tsx',
-      'ChatWindow.tsx',
-      'AdminDashboard.tsx',
       'BeautyWebsite.tsx',
     ];
 
@@ -77,6 +74,17 @@ describe('LumaChat Phase 1: Foundation Tests', () => {
       assert.ok(fs.existsSync(compPath), `Component file missing: ${file}`);
       const content = fs.readFileSync(compPath, 'utf-8');
       assert.match(content, /export default function/, `${file} must have a default export`);
+    }
+
+    const removedChatFiles = [
+      'ContactsSidebar.tsx',
+      'ChatWindow.tsx',
+      'AdminDashboard.tsx',
+      'EmojiPicker.tsx',
+    ];
+    for (const file of removedChatFiles) {
+      const compPath = path.join(projectRoot, 'src', 'components', file);
+      assert.ok(!fs.existsSync(compPath), `Removed chat component should not exist: ${file}`);
     }
   });
 
